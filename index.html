@@ -46,7 +46,9 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 #stage{touch-action:none;position:absolute;inset:92px 2px calc(env(safe-area-inset-bottom,0px) + 72px);overflow:auto;display:flex}
 #spread{margin:auto;position:relative;flex:none}
 #boards{position:absolute;top:0;left:0;transform-origin:0 0;perspective:2400px;display:flex;padding:10px;background:var(--cv);border-radius:8px;box-shadow:0 24px 50px -10px #0008}
-.page{position:relative;overflow:hidden;background:var(--paper);color:#201f1b;flex:none}
+.page{position:relative;color:#201f1b;flex:none}
+.page .sheetc{position:absolute;left:0}
+.stack{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
 .page canvas{display:block}
 .flow{width:600px;height:848px;padding:56px 50px;column-width:500px;column-gap:100px;column-fill:auto;font:18px/1.65 Literata,Georgia,serif;overflow-wrap:break-word}
 .flow img{max-width:100%;max-height:700px}.flow pre{white-space:pre-wrap}.flow table{width:100%;table-layout:fixed}.flow p{margin:0 0 .8em}
@@ -90,13 +92,16 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 body.three::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 55%,#0000 55%,#000a);z-index:0}
 #pagelight{position:absolute;inset:0;pointer-events:none;z-index:8}
+#sun{position:fixed;inset:0;transform-origin:0 0;pointer-events:none;z-index:8}
+#sun i{position:absolute;inset:-6%;background:var(--sun) center/100% 100%;animation:leaves 11s ease-in-out infinite alternate;will-change:transform}
+@keyframes leaves{from{transform:translate(-.5%,-.3%)}50%{transform:translate(.4%,.2%) skewX(.4deg)}to{transform:translate(.1%,.5%) skewX(-.3deg)}}
 #home,#reader{z-index:1}#reader{z-index:auto}
 body.three{--ink:#f6ecda;--muted:#d8c8a8;--accent:#e8bb62;--panel:#1d1712ee;--line:#ffffff1c;color:var(--ink);color-scheme:dark;background:#120c08}
 body.three #title{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);left:50%;right:auto;translate:-50% 0;max-width:calc(100% - 40px);width:max-content;font-size:clamp(15px,2.6vw,24px);padding:7px 18px;border-radius:10px;background:#120b07b8;box-shadow:inset 0 0 0 1px #c9a25a66,0 6px 18px #0008;text-shadow:0 1px 3px #000}
 body.three #rname{text-shadow:0 1px 8px #000}
 body.three #carousel{inset:20% 0 12%;cursor:pointer}
 body.three #boards{box-shadow:0 2px 3px #0009,0 14px 24px #000a,30px 46px 70px #0009}
-body.three .page{box-shadow:0 0 0 1px #0002}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 #views{position:absolute;z-index:12;right:10px;top:calc(env(safe-area-inset-top,0px) + 56px)}
 #views button{min-height:32px;padding:4px 12px;font-size:13px}
@@ -107,7 +112,7 @@ body.three .page{box-shadow:0 0 0 1px #0002}
 #reader.zoomed #stage{inset:0!important}#reader.zoomed #rname{visibility:hidden}
 </style>
 
-<canvas id="gl" aria-hidden="true"></canvas><div id="pagelight" aria-hidden="true" hidden></div>
+<canvas id="gl" aria-hidden="true"></canvas><div id="pagelight" aria-hidden="true" hidden></div><div id="sun" aria-hidden="true" hidden><i></i></div>
 <div class="corner pill" id="tl"></div><div class="corner pill" id="tr"></div>
 <main class="view" id="home">
  <div id="title"></div><div id="carousel"></div><div id="plus" hidden></div>
@@ -370,7 +375,7 @@ const photo={};
 const loadPhotos=()=>Promise.all(Object.entries(PHOTO).map(([k,src])=>new Promise(res=>{const im=new Image();im.onload=()=>{photo[k]=im;res()};im.onerror=res;im.src=src})));
 const useImage=url=>new Promise(res=>{if(!url){winPhoto=null;return res()}const im=new Image();im.onload=()=>{winPhoto=im;res()};im.onerror=()=>res();im.src=url});
 async function setWindowPhoto(file){try{let url='';if(file){await useImage(URL.createObjectURL(file));const k=Math.min(1,1280/Math.max(winPhoto.width,winPhoto.height)),c=document.createElement('canvas');c.width=winPhoto.width*k;c.height=winPhoto.height*k;c.getContext('2d').drawImage(winPhoto,0,0,c.width,c.height);url=c.toDataURL('image/jpeg',.86)}await put('marks','__window',url);await useImage(url);if(!['day','window','sunset','rain'].includes(S.scene)){S.scene='day';keep()}light();R3?.setProp(S.scene,true);if(openName==='set'||openName==='lamp')reopen(openName)}catch(e){toast('That picture could not be used. Try a JPG or PNG.')}}
-const LEAN=36*Math.PI/180;
+const LEAN=17*Math.PI/180;
 function makeRoom(){
  const T=THREE,cv=$('gl');
  const ren=new T.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
@@ -683,12 +688,29 @@ cam.position.lerp(want,jump?1:k);look.lerp(wantLook,jump?1:k);jump=false;cam.loo
  requestAnimationFrame(frame);
  return{setProp,setBooks,select,pickAt,out:v=>{if(v!==undefined)out=v;return out},view,pause:v=>{paused=v},follow:(z,x,y)=>{if(!reading)return;if(Math.abs(z-1)<.001)cam.clearViewOffset();else cam.setViewOffset(innerWidth,innerHeight,x,y,innerWidth/z,innerHeight/z);dirty=true},snap:()=>{jump=true;dirty=true},wheel:f=>{if(reading)return;hz=Math.max(1,Math.min(2.2,hz*f));document.body.classList.toggle('near',hz>1.25)}};
 }
+/* shade thrown by the window frame and a few leaves outside; the panes are left clear */
+let sunURL='';
+function sunlight(){
+ if(sunURL)return sunURL;
+ const W=640,H=420,c=document.createElement('canvas');c.width=W;c.height=H;const g=c.getContext('2d'),FAR=4000;
+ const soft=(blur,alpha,draw)=>{g.save();g.shadowColor=`rgba(38,34,52,${alpha})`;g.shadowBlur=blur;g.shadowOffsetX=FAR;g.translate(-FAR,0);g.fillStyle='#000';draw();g.restore()};
+ /* wall around the window in shade, warm light through two slanted columns of panes */
+ const pane=(x,y,w,ht)=>{const k=.34;g.moveTo(x-y*k,y);g.lineTo(x-(y+ht)*k,y+ht);g.lineTo(x+w-(y+ht)*k,y+ht+w*.12);g.lineTo(x+w-y*k,y+w*.12);g.closePath()};
+ const panes=()=>{for(const x of[215,420])for(const[y,ht]of[[-70,180],[140,170],[340,160]])pane(x,y,176,ht)};
+ soft(11,.22,()=>{g.beginPath();g.rect(-80,-80,W+160,H+160);panes();g.fill('evenodd')});
+ g.save();g.shadowColor='rgba(255,226,170,.13)';g.shadowBlur=14;g.shadowOffsetX=FAR;g.translate(-FAR,0);g.fillStyle='#000';g.beginPath();panes();g.fill();g.restore();
+ let n=7;const r=()=>(n=(n*16807)%2147483647)/2147483647;
+ soft(9,.12,()=>{for(let i=0;i<46;i++){const x=W-r()*r()*230,y=r()*r()*250;g.beginPath();g.ellipse(x,y,15+r()*13,5+r()*4,r()*3.14,0,6.3);g.fill()}});
+ return sunURL=c.toDataURL('image/png');
+}
+function sunUpdate(){const o={day:1,window:1,sunset:.85,rain:.45}[S.scene]||0,el=$('sun');el.hidden=!book||!o||S.night;if(el.hidden)return;el.style.opacity=o*(.5+S.bright*.6);el.style.setProperty('--sun',`url(${sunlight()})`)}
 function light(){
  document.documentElement.dataset.room=S.room;
  R3?.setProp(S.scene);
  const day=['day','window'].includes(S.scene),c=S.scene==='rain'?'70,100,140':day?'255,240,205':S.scene==='sunset'?'210,95,30':`${Math.round(200-20*S.warm)},${Math.round(135-45*S.warm)},${Math.round(50-30*S.warm)}`;
  const tint=day?.03:S.scene==='rain'?.1:.05+S.warm*.14,dark=(1-S.bright)*.55+(S.night?.3:0),edge=day?.08:.3;
  $('pagelight').style.background=`radial-gradient(130% 110% at 88% 8%,rgba(${c},0) 0%,rgba(${c},${tint}) 40%,rgba(35,18,4,${edge}) 100%),linear-gradient(rgba(12,8,4,${dark}),rgba(12,8,4,${dark}))`;
+ sunUpdate();
 
 }
 let until=0,timer;
@@ -713,16 +735,37 @@ async function openBook(b){
  try{src=b.type==='pdf'?await pdfSource(b.data):b.type==='epub'?await epubSource(b.data):await textSource(b.data);
   const m=await get('marks',b.id)||{};data={ink:m.p2||{},marksOn:m.marksOn||[],read:m.read||{}};cur=Math.min(m.last||0,src.n-1)}
  catch(e){console.warn(e);return toast(`Could not open “${b.title}”. The file may be damaged or password protected.`,6000)}
- $('toast').hidden=true;book=b;if(b.id!=='guide'&&b.pages!==src.n){b.pages=src.n;put('books',b.id,b).catch(()=>{})}undo=[];redo=[];resetZoom();closePanels();$('home').hidden=true;$('reader').hidden=false;$('pagelight').hidden=false;R3?.view(true);viewBar();$('rname').textContent=b.title;chrome();dock();show();
+ $('toast').hidden=true;book=b;if(b.id!=='guide'&&b.pages!==src.n){b.pages=src.n;put('books',b.id,b).catch(()=>{})}undo=[];redo=[];resetZoom();closePanels();$('home').hidden=true;$('reader').hidden=false;$('pagelight').hidden=false;R3?.view(true);viewBar();$('rname').textContent=b.title;chrome();dock();sunUpdate();await show();openCover(b);
 }
-function closeBook(){save();token++;const id=book.id;book=null;closePanels();token++;hideLeaf();busy=false;$('reader').hidden=true;$('home').hidden=false;$('pagelight').hidden=true;R3?.view(false);chrome();loadShelf(id)}
+/* the cover swings open on its spine while the book settles in front of the reader */
+function openCover(b){
+ if(matchMedia('(prefers-reduced-motion:reduce)').matches||book!==b)return;
+ const bd=$('boards'),sp=$('spread'),pages=[...bd.querySelectorAll(':scope>.page')];if(!pages.length||!bd.animate)return;
+ const dbl=pages.length===2,cv=b.hex||b.color,x=10+(dbl?PW:0),H=src.H;
+ const face=extra=>h('div',{style:'position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2px 8px 8px 2px;overflow:hidden;'+extra});
+ const front=face(`background:linear-gradient(90deg,#0006,#fff2 3%,#0000 8%),${cv};display:flex;align-items:center;justify-content:center;text-align:center;padding:40px;color:${b.accent||'#e6c675'};font:700 44px/1.3 Fraunces,Georgia,serif;box-shadow:inset 0 0 0 12px ${cv},inset 0 0 0 15px #e6c67599`);
+ if(b.thumb)front.append(h('img',{src:b.thumb,alt:'',style:'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'}));else front.textContent=b.title;
+ const back=face(`transform:rotateY(180deg);background:${cv};padding:10px`);
+ const lining=h('div',{style:'width:100%;height:100%;overflow:hidden'});back.append(lining);
+ if(dbl){const c=document.createElement('canvas'),from=pages[0].querySelector('.sheetc').flat;c.width=from.width;c.height=from.height;c.getContext('2d').drawImage(from,0,0);c.style.cssText='width:100%;height:100%';lining.append(c)}else lining.style.background=PAPER[S.paper][1];
+ const lid=h('div',{style:`position:absolute;left:${x}px;top:0;width:${PW+10}px;height:${H+20}px;transform-origin:0 50%;transform-style:preserve-3d;z-index:6;pointer-events:none`},back,front);
+ const under=h('div',{style:`position:absolute;left:${x-(dbl?0:10)}px;top:0;right:0;bottom:0;background:${cv};border-radius:0 8px 8px 0;z-index:-1`});
+ const keptBg=bd.style.background,keptShadow=bd.style.boxShadow;bd.style.background='none';bd.style.boxShadow='none';if(dbl)pages[0].style.visibility='hidden';
+ bd.append(under,lid);busy=true;const mine=token,T=1150,shift=dbl?-sp.getBoundingClientRect().width/4:0;
+ sp.animate([{transform:`translateX(${shift}px) scale(.62)`},{transform:`translateX(${shift*.7}px) scale(.82)`,offset:.3},{transform:'none'}],{duration:T,easing:'cubic-bezier(.3,.1,.2,1)'});
+ const swing=lid.animate([{transform:'rotateY(0deg)'},{transform:'rotateY(0deg)',offset:.18},{transform:dbl?'rotateY(-180deg)':'rotateY(-125deg)'}],{duration:T,easing:'cubic-bezier(.45,.05,.35,1)',fill:'forwards'});
+ if(!dbl)lid.animate([{opacity:1},{opacity:1,offset:.7},{opacity:0}],{duration:T,fill:'forwards'});
+ const done=()=>{lid.remove();under.remove();bd.style.background=keptBg;bd.style.boxShadow=keptShadow;if(dbl)pages[0].style.visibility='';if(mine===token)busy=false;follow2()};
+ swing.onfinish=done;swing.oncancel=done;
+}
+function closeBook(){save();token++;const id=book.id;book=null;closePanels();token++;hideLeaf();busy=false;$('reader').hidden=true;$('home').hidden=false;$('pagelight').hidden=true;$('sun').hidden=true;R3?.view(false);chrome();loadShelf(id)}
 /* each page is one canvas: paper, ink of the print and the light in the gutter are baked together, with no CSS blending */
 const pixelRatio=()=>Math.min(innerWidth<700||innerHeight<500?1.5:2,Math.max(1,devicePixelRatio||1));
 const sharp=()=>Math.round(Math.min(3.4,pixelRatio()*detail)*10)/10;
 let noiseTile=null;
 function noise(){if(noiseTile)return noiseTile;const c=document.createElement('canvas');c.width=c.height=160;const g=c.getContext('2d'),d=g.createImageData(160,160);let s=5;for(let i=0;i<d.data.length;i+=4){s=(s*16807)%2147483647;const v=s%255;d.data.set([v>128?255:70,v>128?250:55,v>128?235:30,Math.abs(v-128)],i)}g.putImageData(d,0,0);return noiseTile=c}
 async function compose(i,side){
- const q=sharp(),H=src.H,c=h('canvas',{class:'sheetc',style:`width:${PW}px;height:${H}px`});c.width=PW*q;c.height=H*q;
+ const q=sharp(),H=src.H,c=document.createElement('canvas');c.width=PW*q;c.height=H*q;
  const g=c.getContext('2d');g.scale(q,q);
  const paper=paperTex(S.paper).canvas;for(let y=0;y<H;y+=848)g.drawImage(paper,0,y);
  const real=i>=0&&i<src.n;
@@ -731,20 +774,38 @@ async function compose(i,side){
  const fill=(style,alpha,mode='multiply')=>{g.save();g.globalAlpha=Math.max(0,Math.min(1,alpha));g.globalCompositeOperation=mode;g.fillStyle=style;g.fillRect(0,0,PW,H);g.restore()};
  if(S.tooth)fill(g.createPattern(noise(),'repeat'),S.tooth*.22,'source-over');
  const wear=Math.min(1,S.wear+(S.grow?(data.read[i]||0)*.06:0));
- const edge=side<0?PW:0,dir=side<0?-1:1,gut=g.createLinearGradient(edge,0,edge+dir*PW*.16,0);gut.addColorStop(0,'rgba(60,35,10,.55)');gut.addColorStop(.3,'rgba(60,35,10,.14)');gut.addColorStop(1,'rgba(60,35,10,0)');fill(gut,S.shade*1.4);
+ const edge=side<0?PW:0,dir=side<0?-1:1,gut=g.createLinearGradient(edge,0,edge+dir*PW*.24,0);for(const[at,a]of[[0,.85],[.04,.6],[.12,.3],[.24,.1],[.4,0],[1,0]])gut.addColorStop(at,`rgba(55,32,10,${a})`);fill(gut,Math.min(1,S.shade*1.8));
+ const lit=g.createLinearGradient(edge,0,edge+dir*PW*.3,0);lit.addColorStop(.18,'rgba(255,255,255,0)');lit.addColorStop(.38,'rgba(255,255,255,.55)');lit.addColorStop(.75,'rgba(255,255,255,0)');fill(lit,.35,'soft-light');
  const vg=g.createRadialGradient(PW/2,H/2,PW*.35,PW/2,H/2,H*.68);vg.addColorStop(0,'rgba(168,116,42,0)');vg.addColorStop(1,'rgba(168,116,42,.75)');fill(vg,S.age);
  if(wear>0)for(const[x,y,rad,a]of[[PW*(.2+i*37%60/100),H*(.15+i*53%70/100),70,.4],[PW,H,170,.6],[PW*(i*71%100)/100,0,110,.45]]){const rg=g.createRadialGradient(x,y,0,x,y,rad);rg.addColorStop(0,`rgba(130,95,50,${a})`);rg.addColorStop(1,'rgba(130,95,50,0)');fill(rg,wear)}
  if(S.sheen){const l=g.createLinearGradient(0,H*.15,PW,H*.85);l.addColorStop(.35,'rgba(255,255,255,0)');l.addColorStop(.5,'rgba(255,255,255,.55)');l.addColorStop(.65,'rgba(255,255,255,0)');fill(l,S.sheen,'source-over')}
- return c;
+ return bendSheet(c,side,q);
 }
 const LEVEL=.35;
+/* lift of the paper at u (0 at the spine, 1 at the fore edge), in page pixels */
+const RISE=11,curve=u=>{const k=Math.max(0,u)/.095;return RISE*k*Math.exp(1-k)};
 const stackMax=()=>Math.round(Math.max(8,Math.min(40,src.n*.09)));
 /* paper still under this page: what has been read lies on the left, what is left to read on the right */
 const stackOf=(i,side)=>{const n=Math.max(1,src.n),f=side<0?(i+1)/n:(n-Math.max(0,i))/n;return Math.max(2,Math.round(stackMax()*Math.max(0,Math.min(1,f))))};
-function stackEdges(el,i,side){const t=stackOf(i,side),dir=side<0?-1:1,list=[];for(let k=1;k<=t;k++)list.push(`${(dir*k*.32).toFixed(1)}px ${k}px 0 ${k%3===0?'#9d9073':k%3===1?'#efe7d0':'#ddd1b3'}`);
- list.push(`${dir*(t*.32+2)}px ${t+4}px 9px rgba(20,10,4,.45)`);el.style.top=(stackMax()-t)*LEVEL+'px';el.style.boxShadow=list.join(',')}
+/* the pages underneath, each drawn as its own curved edge */
+function stackEdges(el,i,side){const t=stackOf(i,side),dir=side<0?-1:1,H=src.H,NS='http://www.w3.org/2000/svg';
+ const us=[0,.02,.045,.07,.095,.13,.17,.23,.3,.4,.55,.75,1],X=u=>(side<0?1-u:u)*PW;
+ const outline=(dx,dy)=>'M'+us.map(u=>`${(X(u)+dx*Math.min(1,u*4)).toFixed(1)} ${(dy-curve(u)).toFixed(1)}`).join('L')+'L'+[...us].reverse().map(u=>`${(X(u)+dx*Math.min(1,u*4)).toFixed(1)} ${(H+dy-curve(u)).toFixed(1)}`).join('L')+'Z';
+ const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','stack');svg.setAttribute('width',PW);svg.setAttribute('height',H);
+ const add=(d,fill)=>{const e=document.createElementNS(NS,'path');e.setAttribute('d',d);e.setAttribute('fill',fill);svg.append(e)};
+ add(outline(dir*(t*.32+5),t+7),'rgba(20,10,4,.17)');add(outline(dir*(t*.32+2),t+3),'rgba(20,10,4,.28)');
+ for(let k=t;k>=1;k--)add(outline(dir*k*.32,k),k%3===0?'#9d9073':k%3===1?'#efe7d0':'#ddd1b3');
+ el.style.top=(stackMax()-t)*LEVEL+'px';el.prepend(svg)}
+/* bend the flat print over the curve of the paper, one narrow strip at a time */
+function bendSheet(flat,side,q){
+ const H=src.H,c=h('canvas',{class:'sheetc',style:`width:${PW}px;height:${H+RISE}px;top:${-RISE}px`});c.width=flat.width;c.height=Math.round((H+RISE)*q);
+ const g=c.getContext('2d'),W=flat.width,step=Math.max(2,Math.round(2*q)),near=W*.5,at=x=>{const u=x/W;return(RISE-curve(side<0?1-u:u))*q};
+ const from=side<0?W-near:0;
+ for(let x=from;x<from+near;x+=step){const w=Math.min(step,from+near-x);g.drawImage(flat,x,0,w,flat.height,x,at(x+w/2),w,flat.height)}
+ const rx=side<0?0:near;g.drawImage(flat,rx,0,W-near,flat.height,rx,at(side<0?rx+W-near-1:rx+1),W-near,flat.height);
+ c.flat=flat;return c}
 async function page(i,side){
- const el=h('div',{class:'page',style:`width:${PW}px;height:${src.H}px`});el.dataset.i=i;stackEdges(el,i,side);el.append(await compose(i,side));
+ const el=h('div',{class:'page',style:`width:${PW}px;height:${src.H}px`});el.dataset.i=i;el.append(await compose(i,side));stackEdges(el,i,side);
  if(i>=0&&i<src.n){
   const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('class','ink');s.setAttribute('viewBox',`0 0 ${PW} ${src.H}`);(data.ink[i]||[]).forEach(m=>s.append(path(m)));el.append(s);bind(s,i);
   if(data.marksOn.includes(i))el.append(h('div',{class:'ribbon'}));
@@ -772,7 +833,9 @@ function fit(){
  Object.assign($('spread').style,{width:x1-x0+'px',height:y1-y0+'px'});st.style.touchAction='none';follow2()}
 /* give the room camera the same zoom and pan as the open book, in the same frame */
 let still0=null;
-function follow2(){if(!book||!still0)return;const r=$('spread').getBoundingClientRect(),k=V.s/still0.s;R3?.follow(k,still0.x-(r.left+V.ox)/k,still0.y-(r.top+V.oy)/k)}
+function follow2(){if(!book||!still0)return;const r=$('spread').getBoundingClientRect(),k=V.s/still0.s;
+ /* the window light lies on the table, so it grows and moves with it */
+ $('sun').style.transform=k>1.001?`translate(${r.left+V.ox-k*still0.x}px,${r.top+V.oy-k*still0.y}px) scale(${k})`:'';R3?.follow(k,still0.x-(r.left+V.ox)/k,still0.y-(r.top+V.oy)/k)}
 $('stage').addEventListener('scroll',follow2,{passive:true});
 /* screen point to a point on the boards, in unscaled page pixels */
 function onBoards(cx,cy){const r=$('spread').getBoundingClientRect(),sx=cx-r.left-V.ox,sy=cy-r.top-V.oy,v=sy*V.P/(V.P*Math.cos(V.a)+sy*Math.sin(V.a)),u=sx*(V.P-v*Math.sin(V.a))/V.P;
@@ -809,7 +872,7 @@ function leafGL(){
 function hideLeaf(){if(!GL)return;GL.cv.hidden=true;GL.tex.forEach(t=>t.dispose());GL.tex=[];R3?.pause(false)}
 /* what is printed on a sheet, plus the reader's own strokes */
 function sheetImage(el){
- const base=el.querySelector('.sheetc'),c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');g.drawImage(base,0,0);
+ const base=el.querySelector('.sheetc').flat,c=document.createElement('canvas');c.width=base.width;c.height=base.height;const g=c.getContext('2d');g.drawImage(base,0,0);
  g.scale(base.width/PW,base.width/PW);g.lineCap=g.lineJoin='round';
  for(const p of el.querySelectorAll('.ink path')){const k=INK[p.mark.t];g.globalAlpha=k.o;g.globalCompositeOperation=k.w>9?'multiply':'source-over';g.strokeStyle=k.c;g.lineWidth=k.w;g.setLineDash(p.mark.t==='pencil'?[5,.5,2,.4]:[]);g.stroke(new Path2D(p.getAttribute('d')))}
  return c;
@@ -833,12 +896,12 @@ G.tex.forEach(t=>t.dispose());G.tex=[front,back].map(img=>{const t=new T.CanvasT
     for(let x=0;x<=NX;x++){const u=x/NX,k=y*(NX+1)+x;
      let a=p*Math.PI-bend*(Math.pow(u,1.7)-.36)+env*near*.3*stiff*u*u+ripple*Math.sin(u*7.5-phase+vv*2.4)*u;a=Math.max(0,Math.min(Math.PI,a));
      if(x){X+=Math.cos(a)*pw/NX;Z+=Math.sin(a)*pw/NX}
-     put(P,k,x0+X,y0+vv*ph+(topL+(topR-topL)*Math.max(0,Math.min(1,X/pw+.5)))*s,Z*(V.a?.55:.82)+1.5);
-     const sn=Math.sin(a),f=1-.36*Math.pow(sn,1.3)+(a<1.2?.05*Math.sin(a*2.6):0),b=1-.3*Math.pow(sn,1.6)+.06*Math.max(0,-Math.sin(a*2));
+     put(P,k,x0+X,y0+vv*ph+(topL+(topR-topL)*Math.max(0,Math.min(1,X/pw+.5))-curve(u))*s,Z*(V.a?.55:.82)+1.5);
+     const sn=Math.sin(a),f=1-.22*Math.pow(sn,1.3)+(a<1.2?.05*Math.sin(a*2.6):0),b=1-.17*Math.pow(sn,1.6)+.06*Math.max(0,-Math.sin(a*2));
      CF.set([f,f*.985,f*.96],k*3);CB.set([Math.min(1,b),Math.min(1,b*.985),Math.min(1,b*.96)],k*3)}
     tipSum+=X;lift+=Z}
    G.pos.needsUpdate=G.front.col.needsUpdate=G.back.col.needsUpdate=true;
-      const tip=tipSum/(NY+1),mid=x0+tip*1.04,half=pw*.275,cp=G.cast.geometry.attributes.position;
+      const tip=tipSum/(NY+1),mid=x0+tip*1.04,half=pw*.42,cp=G.cast.geometry.attributes.position;
    [[-half,0],[half,0],[-half,ph],[half,ph]].forEach(([dx,dy],n)=>put(cp.array,n,mid+dx,y0+dy+(mid>x0?topR:topL)*s,.6));cp.needsUpdate=true;G.cast.frustumCulled=false;G.cast.material.opacity=env*Math.min(1,.4+lift/(NY+1)/pw);
 G.ren.render(G.scene,G.cam)},
   reveal(){G.cv.hidden=false}};
@@ -852,7 +915,7 @@ async function startFlip(d,gy=.82){
  busy=true;const t=++token,bd=$('boards'),old=[...bd.querySelectorAll(':scope>.page')],here=cur,me=book;cur=n;const building=build();cur=here;const nw=await building;
  if(t!==token||book!==me){busy=false;return null}
  const dbl=old.length===2,earlier=d>0?old:nw,later=d>0?nw:old;
- const fr=sheetImage(dbl?earlier[1]:earlier[0]),bk=dbl?sheetImage(later[0]):await compose(-1,-1);
+ const fr=sheetImage(dbl?earlier[1]:earlier[0]),bk=dbl?sheetImage(later[0]):(await compose(-1,-1)).flat;
  if(t!==token||book!==me){busy=false;return null}
  const leaf=makeLeaf(fr,bk,dbl,Math.max(0,Math.min(1,gy)));if(!leaf){busy=false;cur=n;show();return null}
  const f={d,p:d>0?0:1,v:0,drag:false,goal:d>0?0:1,target:d>0?1:0};flip=f;
