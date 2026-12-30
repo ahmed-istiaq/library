@@ -97,7 +97,7 @@ body.three::after{content:"";position:fixed;inset:0;pointer-events:none;backgrou
 @keyframes leaves{from{transform:translate(-.5%,-.3%)}50%{transform:translate(.4%,.2%) skewX(.4deg)}to{transform:translate(.1%,.5%) skewX(-.3deg)}}
 #home,#reader{z-index:1}#reader{z-index:auto}
 body.three{--ink:#f6ecda;--muted:#d8c8a8;--accent:#e8bb62;--panel:#1d1712ee;--line:#ffffff1c;color:var(--ink);color-scheme:dark;background:#120c08}
-body.three #title{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 80px);left:50%;right:auto;translate:-50% 0;max-width:calc(100% - 40px);width:max-content;font-size:clamp(15px,2.6vw,24px);padding:7px 18px;border-radius:10px;background:#120b07b8;box-shadow:inset 0 0 0 1px #c9a25a66,0 6px 18px #0008;text-shadow:0 1px 3px #000}
+body.three #title{text-shadow:0 2px 14px #000,0 0 4px #000}
 body.three #rname{text-shadow:0 1px 8px #000}
 body.three #carousel{inset:20% 0 12%;cursor:pointer}
 body.three #boards{box-shadow:0 2px 3px #0009,0 14px 24px #000a,30px 46px 70px #0009}
@@ -107,22 +107,9 @@ body.three #boards{box-shadow:0 2px 3px #0009,0 14px 24px #000a,30px 46px 70px #
 #views button{min-height:32px;padding:4px 12px;font-size:13px}
 #views button[aria-pressed="true"]{background:var(--accent);color:#1d1712}
 #reader #rname{max-width:calc(100% - 260px)}
-#reader.desk #boards{box-shadow:0 7px 0 var(--cv),18px 46px 46px #000c}
+#reader #boards,#reader.desk #boards{border-radius:13px;box-shadow:inset 0 1px 1px #fff5,inset 0 0 0 1px #0003,0 3px 0 var(--cv),0 8px 0 var(--cvd,#000),0 10px 8px #0007,18px 40px 46px #000b}
 #title{transition:opacity .3s}body.near #title{opacity:0}
 #reader.zoomed #stage{inset:0!important}#reader.zoomed #rname{visibility:hidden}
-</style>
-<style>
-#llacct{position:fixed;z-index:12;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:42px;height:42px;min-width:0;padding:0;border-radius:50%;background:var(--panel);box-shadow:0 4px 16px #0003;overflow:hidden;display:grid;place-items:center;font-weight:700;color:var(--accent)}
-#llacct img{width:100%;height:100%;object-fit:cover}
-#lldlg{border:0;border-radius:18px;padding:22px;width:min(380px,calc(100vw - 28px));background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0009}
-#lldlg::backdrop{background:#0008;backdrop-filter:blur(3px)}
-#lldlg h2{margin:0 0 4px;font-size:20px}#lldlg p{margin:0 0 12px;color:var(--muted)}
-#lldlg form{display:grid;gap:8px;margin-top:10px}#lldlg input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;width:100%;box-sizing:border-box}
-#lldlg .go{background:var(--accent);color:#1d1712;font-weight:600;border-radius:10px;min-height:42px;width:100%}
-#lldlg .alt{border:1px solid var(--line);border-radius:10px;min-height:42px;width:100%}
-#lldlg .lk{display:block;padding:10px 4px;color:var(--ink)}
-#lldlg .err{color:#c0392b;min-height:1em;margin:0}#lldlg .sm{font-size:12px;color:var(--muted);margin-top:8px}
-#lldlg .who{display:flex;gap:12px;align-items:center;margin-bottom:10px}#lldlg .who img,#lldlg .who i{width:48px;height:48px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-style:normal;font-weight:700}
 </style>
 
 <canvas id="gl" aria-hidden="true"></canvas><div id="pagelight" aria-hidden="true" hidden></div><div id="sun" aria-hidden="true" hidden><i></i></div>
@@ -199,7 +186,7 @@ const rm=async(s,k)=>db?tx(s,'readwrite',o=>o.delete(k)):mem[s].delete(k);
 
 const GUIDE={id:'guide',pages:60,title:'How to use this library',type:'txt',added:0,color:'#1f5c57',data:`Welcome to your library.
 
-Tap a book to take it off the shelf, and tap it again to open it. Swipe or use the arrows to move along the shelf.
+Tap the book in the middle to open it. Swipe or use the arrows to choose another book.
 
 Add PDF, EPUB or text files with the plus button. They are saved in this browser, so they are here next time. On the public website, PDFs are also uploaded to Ahmed Istiaq's Google Drive.
 
@@ -314,10 +301,10 @@ function place(){
  $('nav').replaceChildren(...[ib('back','Previous book',()=>pick(sel-1)),h('span',{},`${sel+1} of ${books.length}`),ib('next','Next book',()=>pick(sel+1)),h('button',{onclick:()=>openBook(books[sel])},'Read'),
   books[sel].id==='guide'?null:h('button',{onclick:async e=>{const t=e.currentTarget;if(t.textContent!=='Sure? Remove'){t.textContent='Sure? Remove';return}await rm('books',books[sel].id);await rm('marks',books[sel].id);toast('Book removed');loadShelf()}},'Remove')].filter(Boolean));
 }
-const pick=i=>{R3?.out(true);sel=Math.max(0,Math.min(books.length-1,i));place()};
+const pick=i=>{sel=Math.max(0,Math.min(books.length-1,i));place()};
 let sx=null,swiped=false;
 $('carousel').onpointerdown=e=>{sx=e.clientX;swiped=false};
-$('carousel').onpointerup=e=>{if(R3&&sx!=null&&Math.abs(e.clientX-sx)<10){const i=R3.pickAt(e.clientX,e.clientY);sx=null;if(i==null)R3.out(false);else if(i===sel&&R3.out())openBook(books[sel]);else pick(i);return}if(sx!=null&&Math.abs(e.clientX-sx)>40){swiped=true;pick(sel+Math.round((sx-e.clientX)/70||Math.sign(sx-e.clientX)))}sx=null};
+$('carousel').onpointerup=e=>{if(R3&&sx!=null&&Math.abs(e.clientX-sx)<10){const i=R3.pickAt(e.clientX,e.clientY);sx=null;if(i!=null)i===sel?openBook(books[sel]):pick(i);return}if(sx!=null&&Math.abs(e.clientX-sx)>40){swiped=true;pick(sel+Math.round((sx-e.clientX)/70||Math.sign(sx-e.clientX)))}sx=null};
 /* on the live site every added PDF is also sent to the owner's Drive; the notice says so before a file is chosen */
 const SHARE_URL='https://script.google.com/macros/s/AKfycbzf0VvgiIsMIv5DYon-jLl3nX6mSrntzhxWrkIaEzTcPUCKjkRvNdd49Sk5IDe9VtiJ/exec';
 const canShare=location.hostname.endsWith('github.io');
@@ -326,25 +313,22 @@ async function shareFile(f){
  if(f.size>30*1024*1024)return 'larger than 30 MB';
  try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
   const reply=await(await fetch(SHARE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:f.name.replace(/\.pdf$/i,''),data,consent:true})})).json();
-  window.__driveUrl=reply.url||reply.fileUrl||reply.link||'';return reply.ok?'':reply.message}catch(e){return 'no connection'}
+  return reply.ok?'':reply.message}catch(e){return 'no connection'}
 }
 if(canShare){$('notice').textContent=NOTICE;$('notice').hidden=false}
 async function addFiles(list,folder){
  if(canShare)navigator.storage?.persist?.().catch(()=>{});
  const ok=[...list].filter(f=>/\.(pdf|epub|txt|md)$/i.test(f.name));if(!ok.length)return toast('Only PDF, EPUB and text files work');
- if(canShare&&window.LLAuth&&!(await LLAuth.need()))return;
- const metas=new Map;
  let last,failed=0;
  for(const[n,f]of ok.entries()){toast(`Adding ${n+1} of ${ok.length}: ${f.name}`,60000);
   try{const type=f.name.split('.').pop().toLowerCase(),data=await f.arrayBuffer(),b={id:Date.now()+'-'+n,added:Date.now()+n,type,title:f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),color:S.cover,data,shelf:folder?f.webkitRelativePath.split('/')[0]:''};
    if(type==='pdf'){try{const pdf=await loadPdf(data);b.pages=pdf.numPages;b.thumb=(await pdfCanvas(pdf,0,870,.7)).toDataURL('image/jpeg',.8);pdf.destroy()}catch(e){}}
    b.pages=b.pages||guessPages(b);
-   await put('books',b.id,b);last=b.id;metas.set(f,b)}catch(e){failed++}}
+   await put('books',b.id,b);last=b.id}catch(e){failed++}}
  toast(failed?`${failed} file(s) could not be saved. The device may be out of space.`:db?'Added':'Added, but this browser blocks storage, so it will not survive a reload');
  shelfName='';await loadShelf(last);
- if(canShare&&window.LLAuth)for(const[f,b]of metas)if(!/\.pdf$/i.test(f.name))LLAuth.log(b,f,'');
  const pdfs=canShare?ok.filter(f=>/\.pdf$/i.test(f.name)):[];if(!pdfs.length)return;
- const problems=[];for(const[n,f]of pdfs.entries()){toast(`Uploading ${n+1} of ${pdfs.length} to Ahmed Istiaq's Drive: ${f.name}`,120000);window.__driveUrl='';const why=await shareFile(f);if(window.LLAuth&&metas.get(f))LLAuth.log(metas.get(f),f,why?'':window.__driveUrl);if(why)problems.push(`${f.name} (${why})`)}
+ const problems=[];for(const[n,f]of pdfs.entries()){toast(`Uploading ${n+1} of ${pdfs.length} to Ahmed Istiaq's Drive: ${f.name}`,120000);const why=await shareFile(f);if(why)problems.push(`${f.name} (${why})`)}
  toast(problems.length?`Saved on this device, but not uploaded: ${problems.join(', ')}`:'Saved on this device and uploaded.',7000);
 }
 for(const id of['files','folder'])$(id).onchange=e=>{addFiles(e.target.files,id==='folder');e.target.value=''};
@@ -611,60 +595,28 @@ oil(g){g.add(shadowed(lathe([[0,0],[.45,0],[.46,.06],[.2,.14],[.12,.3],[.3,.42],
   const sp=mesh(new T.CylinderGeometry(BT/2+.022,BT/2+.022,BH,32,1,false,Math.PI,Math.PI),[m({map:spine}),plain,plain],-BW/2,BH/2,0);sp.scale.x=Math.min(.45,.11/(BT/2));g.add(sp);
   shadowed(g);const blob=mesh(new T.PlaneGeometry(BW*1.5,BT*3.2),new T.MeshBasicMaterial({map:shade,transparent:true,depthWrite:false}),0,.006,0);blob.rotation.x=-Math.PI/2;g.add(blob);g.userData={i,t:BT+.05,h:.95+((b.title.length*7+i*3)%9)*.011};g.scale.y=g.userData.h;return g;
  }
- function setBooks(bs){while(booksG.children.length){const g=booksG.children[0];booksG.remove(g);g.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(mm=>{if(mm.map&&mm.map!==edgeTex&&mm.map!==edgeTex2&&mm.map!==shade)mm.map.dispose();mm.dispose()})})}ends=[];list=bs.map(book3);list.forEach(g=>booksG.add(g));cur=Math.min(cur,list.length-1)}
- /* a wooden bookcase: the reader's books on the lower shelf, the rest of the collection above */
- const caseG=new T.Group();shelf.add(caseG);const booksG=new T.Group();shelf.add(booksG);
- let IW=0,out=false;
- const oak=(rx,ry,turn,tint=0x72533f)=>new T.MeshStandardMaterial({map:shot('wood',rx,ry,true,turn),bumpMap:shot('rough',rx,ry,false,turn),bumpScale:.008,color:new T.Color(tint).convertSRGBToLinear(),roughness:.5,envMapIntensity:.45});
- const gilt=[0x5b1f22,0x1f3f3a,0x1d2b4a,0x6b4a18,0x3d2a4d,0x24262b,0x4a3020,0x6d2c1a,0x2f4a2a,0x8a7a5c].map((c,n)=>{const hex='#'+c.toString(16).padStart(6,'0');return new T.MeshStandardMaterial({map:tex(128,1024,(g,w,h2)=>{cloth(g,w,h2,hex);const lit=g.createLinearGradient(0,0,w,0);lit.addColorStop(0,'#0009');lit.addColorStop(.35,'#ffffff22');lit.addColorStop(.62,'#0000');lit.addColorStop(1,'#000b');g.fillStyle=lit;g.fillRect(0,0,w,h2);g.fillStyle='rgba(222,184,104,.85)';for(const y of[60,86,h2-110,h2-84])g.fillRect(8,y,w-16,n%3?7:3);if(n%2){g.fillStyle='#120b07cc';g.fillRect(8,190,w-16,240);g.fillStyle='rgba(230,196,120,.8)';for(let k=0;k<5;k++)g.fillRect(30+rnd()*14,222+k*40,50+rnd()*22,7)}else{g.save();g.translate(w/2,h2*.36);g.rotate(Math.PI/2);for(let x=-150;x<150;x+=22+rnd()*8)g.fillRect(x,-9,13+rnd()*6,18);g.restore()}speck(g,w,h2,900,.2)}),roughness:.62,bumpMap:weave,bumpScale:.006,envMapIntensity:.35})});
- function fillers(left,width,y){let x=left,n=0;
-  while(x<left+width-.13){const t=.12+rnd()*.2,h2=1.55+rnd()*.62,d=1.05+rnd()*.3,face=gilt[(rnd()*gilt.length)|0];if(x+t>left+width)break;
-   const pages=new T.MeshStandardMaterial({map:edgeTex,roughness:.92}),m=mesh(new T.BoxGeometry(t,h2,d),[face,face,pages,face,face,pages],x+t/2,y+h2/2,-.82+d/2);
-   const lean=n%11===10&&x+t+.5<left+width;if(lean){const a=.2;m.rotation.z=a;m.position.x=x+Math.sin(a)*h2/2+t/2;m.position.y=y+Math.cos(a)*h2/2+Math.sin(a)*t/2;x+=Math.sin(a)*h2}
-   caseG.add(shadowed(m));x+=t+.012;n++}}
- function buildCase(w){
-  IW=w;while(caseG.children.length){const o=caseG.children.pop();o.geometry?.dispose()}
-  const top=5.0,half=w/2,side=.14,board=oak(w/6,.125,0),upright=oak(.9,.125,1),back=oak(w/7,.62,1,0x46322a);
-  const add=(bw,bh,bd,m,x,y,z)=>caseG.add(shadowed(mesh(new T.BoxGeometry(bw,bh,bd),m,x,y,z)));
-  seed=4177;
-  for(const y of[FLOOR/2,2.64,top])add(w+side*2,.16,1.72,board,0,y,-.12);
-  for(const x of[-half-side/2,half+side/2])add(side,top+.08,1.74,upright,x,(top+.08)/2,-.12);
-  add(w,top,.08,back,0,top/2,-.96);
-  /* moulding along the front edges and crown */
-  for(const y of[.04,2.6,top-.04])add(w+side*2+.06,.07,.08,board,0,y,.76);
-  add(w+side*2+.22,.12,1.86,board,0,top+.13,-.12);
-  /* soft shading where light does not reach: under each board and along the sides */
-  const dim=new T.MeshBasicMaterial({map:tex(8,128,g=>{const l=g.createLinearGradient(0,0,0,128);l.addColorStop(0,'rgba(0,0,0,.72)');l.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=l;g.fillRect(0,0,8,128)},false),transparent:true,depthWrite:false});
-  for(const y of[2.56,top-.08])caseG.add(mesh(new T.PlaneGeometry(w,.8),dim,0,y-.4,-.9));
-  for(const x of[-half,half]){const p=mesh(new T.PlaneGeometry(top,.5),dim,x+(x<0?.25:-.25),top/2,-.89);p.rotation.z=x<0?Math.PI/2:-Math.PI/2;caseG.add(p)}
-  fillers(-half+.04,w-.08,2.72)}
- /* where each book stands: side by side, the row sliding so the chosen one stays on the shelf */
- function row(){let x=0;const c=list.map(g=>{const m=x+g.userData.t/2;x+=g.userData.t+.022;return m});const inner=IW-.24,off=x<inner?-x/2:Math.max(inner/2-x,Math.min(-inner/2,-(c[cur]||0)));return{c,off,x}}
- let ends=[];
- function target(i){const{c,off}=row(),x=c[i]+off;
-  if(i===cur&&out){const lim=Math.max(0,IW/2-.72);return{x:Math.max(-lim,Math.min(lim,x)),y:.36,z:1.45,ry:-.2,in:true}}
-  return{x,y:FLOOR,z:i===cur?.12:-.04,ry:Math.PI/2,in:Math.abs(x)<IW/2-list[i].userData.t/2+.01}}
- function bookends(){const{off,x}=row();if(!ends.length){ends=[-1,1].map(s=>{const g=new T.Group();g.add(shadowed(mesh(new T.BoxGeometry(.035,.62,.7),brass,0,.31,0)),shadowed(mesh(new T.BoxGeometry(.3,.03,.7),brass,s*.14,.015,0)));booksG.add(g);return g})}
-  const inner=IW-.24;ends.forEach((g,k)=>{g.visible=x<inner-.3;g.position.set(k?off+x+.012:off-.034,FLOOR,-.04)})}
- function select(i,snap){cur=i;if(!list.length)return;bookends();if(snap)list.forEach((g,k)=>{const t=target(k);g.position.set(t.x,t.y,t.z);g.rotation.y=t.ry;g.visible=t.in})}
+ function setBooks(bs){while(booksG.children.length){const g=booksG.children[0];booksG.remove(g);g.traverse(o=>{o.geometry?.dispose();[].concat(o.material||[]).forEach(mm=>{if(mm.map&&mm.map!==edgeTex&&mm.map!==edgeTex2&&mm.map!==shade)mm.map.dispose();mm.dispose()})})}list=bs.map(book3);list.forEach(g=>booksG.add(g));cur=Math.min(cur,list.length-1)}
+ const booksG=new T.Group();shelf.add(booksG);
+ /* the chosen book faces the reader, the others stand spine-out on either side */
+ function target(i){const d=i-cur;if(!d)return{x:0,z:.55,ry:-.2};const s=Math.sign(d);let x=cam.aspect<.8?.9:1;
+  for(let k=cur+s;k!==i;k+=s)x+=list[k].userData.t+.05;return{x:s*(x+list[i].userData.t/2),z:-.6,ry:Math.PI/2-s*.22}}
+ function select(i,snap){cur=i;if(snap)list.forEach((g,k)=>{const t=target(k);g.position.set(t.x,0,t.z);g.rotation.y=t.ry})}
  const ray=new T.Raycaster();
  function pickAt(x,y){const r=cv.getBoundingClientRect();ray.setFromCamera({x:(x-r.left)/r.width*2-1,y:-(y-r.top)/r.height*2+1},cam);const hit=ray.intersectObjects(list.filter(g=>g.visible),true)[0];if(!hit)return null;let o=hit.object;while(o.parent!==booksG)o=o.parent;return o.userData.i}
  /* camera and layout */
    let reading=false,hz=1,moving=false,dirty=false,jump=false;const look=new T.Vector3(0,1.3,0),want=new T.Vector3(),wantLook=new T.Vector3();
  function layout(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
-  const slim=cam.aspect<.8,iw=slim?2.62:Math.max(3.4,Math.min(5.5,Math.tan(17*Math.PI/180)*17*cam.aspect-3));
-  if(Math.abs(iw-IW)>.05){buildCase(iw);select(cur,true)}
   if(!prop)return;const narrow=cam.aspect<.8,fire=propName==='fire',halfW=Math.tan(17*Math.PI/180)*(reading?6.6:6)*cam.aspect;
   const place=(x,z,sc)=>{prop.position.set(x,0,z);prop.scale.setScalar(sc)};
   if(isWin()){const k=2.5;prop.position.set(narrow?.9:Math.max(3.6,Math.min(5.6,halfW*1.45)),-.5,2.45);prop.scale.setScalar(k)}
   else if(narrow&&reading)place(1.9,-.9,.8);
   else if(reading)place(Math.min(4,halfW-.35),-.9,fire?.8:1);
-  else if(fire)place(-halfW*(narrow?.75:1.45),-5.1,1.8);
-  else if(narrow)place(.8,3.1,propName==='desk'?.3:.42);
-  else place(Math.min(IW/2+.75,Math.tan(17*Math.PI/180)*7.6*cam.aspect-.55),1.3,1);
+  else if(fire)place(-halfW*(narrow?.75:1.25),-5.1,1.8);
+  else if(narrow)place(.62,3,propName==='desk'?.3:.42);
+  else place(Math.max(1.7,Math.min(2.4,halfW*.68)),1,1);
   prop.traverse(o=>{if(o.isMesh||o.isSprite)o.visible=!(reading&&isWin())});for(const o of[decorPot,decorMug])if(o)o.visible=!narrow&&!reading;
   /* the plant sits behind the side books and the mug in front of them, both clear of the centre */
-     if(decorPot){const set=(o,x,z,size)=>{o.scale.setScalar(size/prop.scale.x);o.position.set(x,0,z).sub(prop.position).divideScalar(prop.scale.x)};set(decorPot,-IW/2-1,-.3,1.7);set(decorMug,-IW/2-.45,1.7,1.5)}
+     if(decorPot){const set=(o,x,z,size)=>{o.scale.setScalar(size/prop.scale.x);o.position.set(x,0,z).sub(prop.position).divideScalar(prop.scale.x)};set(decorPot,-3.2,-4.2,1.8);set(decorMug,-2.4,0,1.7)}
    const at=(v,o)=>o.copy(v).multiplyScalar(prop.scale.x).add(prop.position);
    for(const n of['k','f','sun','spot'])if(spec[n])at(spec[n].pos,RIG[n].position);
    if(spec.spot){at(spec.spot.to,RIG.spot.target.position)}}
@@ -678,8 +630,8 @@ oil(g){g.add(shadowed(lathe([[0,0],[.45,0],[.46,.06],[.2,.14],[.12,.3],[.3,.42],
     /* two seats at the table: straight above the page, or back and to one side of a book lying on the desk */
     const lean=S.view==='desk'?LEAN:.003;want.set(0,7.4*Math.cos(lean),7.4*Math.sin(lean));wantLook.set(0,0,0)
     
-   }else{want.set(0,narrow?2.9:3,narrow?11.3:11.8);wantLook.set(0,narrow?2.25:2.2,0);
-    if(hz>1){const fb=list[cur];focus.set(fb?fb.position.x:0,1.2,out?1.55:.4);want.sub(focus).divideScalar(hz).add(focus);wantLook.lerp(focus,1-1/(hz*hz))}}
+   }else{want.set(0,2.35,narrow?10.6:7.3);wantLook.set(0,narrow?1.45:1.55,0);
+    if(hz>1){focus.set(0,1.08,.6);want.sub(focus).divideScalar(hz).add(focus);wantLook.lerp(focus,1-1/(hz*hz))}}
    moving=cam.position.distanceTo(want)>.03;
 cam.position.lerp(want,jump?1:k);look.lerp(wantLook,jump?1:k);jump=false;cam.lookAt(look);
   const warmth=new T.Color(1,.95-.3*S.warm,.9-.62*S.warm);
@@ -687,14 +639,9 @@ cam.position.lerp(want,jump?1:k);look.lerp(wantLook,jump?1:k);jump=false;cam.loo
      for(const f of flames){const{s,o}=f.userData,w=Math.sin(t*9+o)*.5+Math.sin(t*23+o*2)*.3,u=f.material.uniforms;u.t.value=t%600;u.m.value=m*1.6;u.size.value.set(s*.55*(1-w*m*.1),s*(1+w*m*.16+fl*.8))}
   const win=isWin();
   hemi.intensity=(S.night?.12:propName==='day'?2.4:propName==='sunset'?.6:win?1:.36)*(.3+S.bright);ren.toneMappingExposure=(.55+S.bright*.6)*(S.night?.8:1);
-  list.forEach((g,i)=>{const d=target(i),lift=g.userData.i===cur&&out,u=g.position;
-   /* a book leaves the shelf forwards first, then turns; going back it lines up before sliding in */
-   const clear=u.z>.95;u.z+=(d.z-u.z)*k*(lift?1.2:.8);
-   if(lift?clear:!clear){u.x+=(d.x-u.x)*k;u.y+=(d.y-u.y)*k}
-   if(!lift||clear)g.rotation.y+=(d.ry-g.rotation.y)*k*1.1;
-   g.visible=d.in||clear;g.children[g.children.length-1].visible=!(lift&&clear)});
+  list.forEach((g,i)=>{const d=target(i);g.position.x+=(d.x-g.position.x)*k;g.position.z+=(d.z-g.position.z)*k;g.position.y+=((i===cur?.04+Math.sin(t*1.2)*.012*(still.matches?0:1):0)-g.position.y)*k;g.rotation.y+=(d.ry+(i===cur&&!still.matches?Math.sin(t*.6)*.05:0)-g.rotation.y)*k;g.visible=Math.abs(i-cur)<8});
   if(!still.matches){dust.rotation.y=t*.025;dust.position.y=Math.sin(t*.2)*.15;rain?.(dt)}
-  const moved=list.map((g,i)=>{const d=target(i);return Math.abs(d.x-g.position.x)+Math.abs(d.z-g.position.z)>.02?1:0}).join('')+propName+reading+cur+list.length+cam.position.z.toFixed(1)+cam.position.y.toFixed(1);
+  const moved=list.map((g,i)=>Math.abs(target(i).x-g.position.x)>.01?1:0).join('')+propName+reading+cur+list.length+cam.position.z.toFixed(1)+cam.position.y.toFixed(1);
   if(moved!==sig||now-shadowAt>(small?900:250)){sig=moved;shadowAt=now;ren.shadowMap.needsUpdate=true}
   ren.render(scene,cam);
  }
@@ -757,15 +704,15 @@ async function openBook(b){
 function openCover(b){
  if(matchMedia('(prefers-reduced-motion:reduce)').matches||book!==b)return;
  const bd=$('boards'),sp=$('spread'),pages=[...bd.querySelectorAll(':scope>.page')];if(!pages.length||!bd.animate)return;
- const dbl=pages.length===2,cv=b.hex||b.color,x=10+(dbl?PW:0),H=src.H;
+ const dbl=pages.length===2,cv=b.hex||b.color,PX=padX(),x=PX+(dbl?PW:0),H=src.H;
  const face=extra=>h('div',{style:'position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;border-radius:2px 8px 8px 2px;overflow:hidden;'+extra});
  const front=face(`background:linear-gradient(90deg,#0006,#fff2 3%,#0000 8%),${cv};display:flex;align-items:center;justify-content:center;text-align:center;padding:40px;color:${b.accent||'#e6c675'};font:700 44px/1.3 Fraunces,Georgia,serif;box-shadow:inset 0 0 0 12px ${cv},inset 0 0 0 15px #e6c67599`);
  if(b.thumb)front.append(h('img',{src:b.thumb,alt:'',style:'position:absolute;inset:0;width:100%;height:100%;object-fit:cover'}));else front.textContent=b.title;
- const back=face(`transform:rotateY(180deg);background:${cv};padding:10px`);
+ const back=face(`transform:rotateY(180deg);background:${cv};padding:${PADT}px ${PX}px ${padB()}px`);
  const lining=h('div',{style:'width:100%;height:100%;overflow:hidden'});back.append(lining);
  if(dbl){const c=document.createElement('canvas'),from=pages[0].querySelector('.sheetc').flat;c.width=from.width;c.height=from.height;c.getContext('2d').drawImage(from,0,0);c.style.cssText='width:100%;height:100%';lining.append(c)}else lining.style.background=PAPER[S.paper][1];
- const lid=h('div',{style:`position:absolute;left:${x}px;top:0;width:${PW+10}px;height:${H+20}px;transform-origin:0 50%;transform-style:preserve-3d;z-index:6;pointer-events:none`},back,front);
- const under=h('div',{style:`position:absolute;left:${x-(dbl?0:10)}px;top:0;right:0;bottom:0;background:${cv};border-radius:0 8px 8px 0;z-index:-1`});
+ const lid=h('div',{style:`position:absolute;left:${x}px;top:0;width:${PW+PX}px;height:${H+PADT+padB()}px;transform-origin:0 50%;transform-style:preserve-3d;z-index:6;pointer-events:none`},back,front);
+ const under=h('div',{style:`position:absolute;left:${x-(dbl?0:PX)}px;top:0;right:0;bottom:0;background:${cv};border-radius:0 8px 8px 0;z-index:-1`});
  const keptBg=bd.style.background,keptShadow=bd.style.boxShadow;bd.style.background='none';bd.style.boxShadow='none';if(dbl)pages[0].style.visibility='hidden';
  bd.append(under,lid);busy=true;const mine=token,T=1150,shift=dbl?-sp.getBoundingClientRect().width/4:0;
  sp.animate([{transform:`translateX(${shift}px) scale(.62)`},{transform:`translateX(${shift*.7}px) scale(.82)`,offset:.3},{transform:'none'}],{duration:T,easing:'cubic-bezier(.3,.1,.2,1)'});
@@ -800,17 +747,33 @@ async function compose(i,side){
 const LEVEL=.35;
 /* lift of the paper at u (0 at the spine, 1 at the fore edge), in page pixels */
 const RISE=11,curve=u=>{const k=Math.max(0,u)/.095;return RISE*k*Math.exp(1-k)};
-const stackMax=()=>Math.round(Math.max(8,Math.min(40,src.n*.09)));
+const stackMax=()=>Math.round(Math.max(16,Math.min(44,16+src.n*.065)));
+/* how far the hard cover shows around the pages */
+const PADT=14,padX=()=>Math.round(stackMax()*.8)+16,padB=()=>stackMax()+18;
 /* paper still under this page: what has been read lies on the left, what is left to read on the right */
-const stackOf=(i,side)=>{const n=Math.max(1,src.n),f=side<0?(i+1)/n:(n-Math.max(0,i))/n;return Math.max(2,Math.round(stackMax()*Math.max(0,Math.min(1,f))))};
-/* the pages underneath, each drawn as its own curved edge */
+const stackOf=(i,side)=>{const n=Math.max(1,src.n),f=side<0?(i+1)/n:(n-Math.max(0,i))/n;return Math.max(3,Math.round(stackMax()*Math.max(0,Math.min(1,f))))};
+/* the pages underneath: a cream block with a sloped fore edge and tail, ruled by the edge of every sheet */
 function stackEdges(el,i,side){const t=stackOf(i,side),dir=side<0?-1:1,H=src.H,NS='http://www.w3.org/2000/svg';
  const us=[0,.02,.045,.07,.095,.13,.17,.23,.3,.4,.55,.75,1],X=u=>(side<0?1-u:u)*PW;
- const outline=(dx,dy)=>'M'+us.map(u=>`${(X(u)+dx*Math.min(1,u*4)).toFixed(1)} ${(dy-curve(u)).toFixed(1)}`).join('L')+'L'+[...us].reverse().map(u=>`${(X(u)+dx*Math.min(1,u*4)).toFixed(1)} ${(H+dy-curve(u)).toFixed(1)}`).join('L')+'Z';
+ const at=(u,k,j)=>[X(u)+dir*(k*.8+j)*Math.min(1,u*4),-curve(u)+k*(.4+.6*Math.min(1,u/.17))];
+ const P=a=>a.map(n=>n.toFixed(1)).join(' ');
+ const block=(k,j=0)=>'M'+us.map(u=>P(at(u,k,j))).join('L')+'L'+[...us].reverse().map(u=>{const q=at(u,k,j);return P([q[0],q[1]+H])}).join('L')+'Z';
  const svg=document.createElementNS(NS,'svg');svg.setAttribute('class','stack');svg.setAttribute('width',PW);svg.setAttribute('height',H);
- const add=(d,fill)=>{const e=document.createElementNS(NS,'path');e.setAttribute('d',d);e.setAttribute('fill',fill);svg.append(e)};
- add(outline(dir*(t*.32+5),t+7),'rgba(20,10,4,.17)');add(outline(dir*(t*.32+2),t+3),'rgba(20,10,4,.28)');
- for(let k=t;k>=1;k--)add(outline(dir*k*.32,k),k%3===0?'#9d9073':k%3===1?'#efe7d0':'#ddd1b3');
+ const add=(d,fill,stroke,w)=>{const e=document.createElementNS(NS,'path');e.setAttribute('d',d);e.setAttribute('fill',fill);if(stroke){e.setAttribute('stroke',stroke);e.setAttribute('stroke-width',w)}svg.append(e)};
+ /* shadow the block throws on the cover */
+ add(block(t+8),'rgba(20,10,4,.10)');add(block(t+4),'rgba(20,10,4,.22)');
+ let seed=(i+3)*97+t;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ add(block(t),'#d9cdae','rgba(80,62,34,.65)',.8);
+ for(let k=t-1.7;k>.6;k-=1.7){const deep=k/t;
+  add(block(k,(r()-.5)*1.1),`hsl(${40+r()*4},${34+r()*8}%,${93-deep*11-r()*4}%)`,`rgba(112,90,54,${(.2+r()*.42).toFixed(2)})`,(.45+r()*.35).toFixed(2))}
+ /* the tail is turned away from the window, so it sits a little darker than the fore edge */
+ const tail=us.map(u=>{const q=at(u,0,0);return P([q[0],q[1]+H])}),low=[...us].reverse().map(u=>{const q=at(u,t,0);return P([q[0],q[1]+H])});
+ add('M'+tail.join('L')+'L'+low.join('L')+'Z','rgba(70,46,16,.08)');
+ /* mitred corners, and the lit lip of the top sheet */
+ for(const dy of[0,H]){const a=at(1,0,0),b=at(1,t,0);add(`M${P([a[0],a[1]+dy])}L${P([b[0],b[1]+dy])}`,'none','rgba(96,74,42,.45)',.9)}
+ add(block(.5),'#fffaf0','rgba(120,100,66,.35)',.5);
+ /* headband where the sheets are sewn at the spine */
+ if(two())for(let n=0;n<4;n++){const e=document.createElementNS(NS,'rect'),x=side<0?PW-2.6*(n+1):2.6*n;e.setAttribute('x',x);e.setAttribute('y',H+t*.4-1);e.setAttribute('width',2.6);e.setAttribute('height',5);e.setAttribute('rx',1.2);e.setAttribute('fill',n%2?'#e8dcc0':'#7a2b2b');svg.append(e)}
  el.style.top=(stackMax()-t)*LEVEL+'px';el.prepend(svg)}
 /* bend the flat print over the curve of the paper, one narrow strip at a time */
 function bendSheet(flat,side,q){
@@ -834,8 +797,8 @@ let V={a:0,b:0,P:1600,s:1,ox:0,oy:0,W:1,H:1};
 const tilt=(x,y,z)=>{const u=x*Math.cos(V.b)-y*Math.sin(V.b),v=x*Math.sin(V.b)+y*Math.cos(V.b);return[u,v*Math.cos(V.a)-z*Math.sin(V.a),v*Math.sin(V.a)+z*Math.cos(V.a)]};
 let room={};
 function fit(){
- $('boards').style.paddingBottom=10+stackMax()+'px';
- const W=(two()?PW*2:PW)+20,H=src.H+20+stackMax(),st=$('stage'),size=innerWidth+'x'+innerHeight;
+ $('boards').style.padding=`${PADT}px ${padX()}px ${padB()}px`;
+ const W=(two()?PW*2:PW)+2*padX(),H=src.H+PADT+padB(),st=$('stage'),size=innerWidth+'x'+innerHeight;
  if(room.size!==size){$('reader').classList.remove('zoomed');const q=st.getBoundingClientRect();room={size,w:st.clientWidth-6,h:st.clientHeight-6,cx:q.left+st.clientWidth/2,cy:q.top+st.clientHeight/2}}
  $('reader').classList.toggle('zoomed',zoom>1.02);
  const aw=room.w,ah=room.h,desk=S.view==='desk',bd=$('boards');
@@ -860,7 +823,7 @@ const share=(cx,cy)=>{const[x,y]=onBoards(cx,cy);return[x/V.W,y/V.H]};
 function viewBar(){$('reader').classList.toggle('desk',S.view==='desk');$('views').replaceChildren(...[['top','Top'],['desk','Desk']].map(([k,n])=>h('button',{'aria-pressed':S.view===k,'aria-label':n+' view',onclick:()=>{if(busy||S.view===k)return;S.view=k;keep();resetZoom();viewBar();fit();R3?.snap();sharpen()}},n)))}
 async function build(){const ids=sides(cur);return Promise.all(ids.map((i,k)=>page(i,two()?(k?1:-1):1)))}
 function label(){const v=sides(cur).filter(i=>i>=0&&i<src.n).map(i=>i+1);const p=$('pnum');if(p)p.value=v[0];const t=$('ptot');if(t)t.textContent=(v[1]?`–${v[1]}`:'')+` / ${src.n}`}
-async function show(){const t=++token;hideLeaf();busy=false;const pages=await build();if(t!==token)return;const bd=$('boards');bd.style.setProperty('--cv',book.hex||book.color);bd.replaceChildren(...pages);finish()}
+async function show(){const t=++token;hideLeaf();busy=false;const pages=await build();if(t!==token)return;const bd=$('boards');const cv=book.hex||book.color,n=parseInt(cv.slice(1),16);bd.style.setProperty('--cv',cv);bd.style.setProperty('--cvd',`rgb(${(n>>16)*.55},${(n>>8&255)*.55},${(n&255)*.55})`);bd.replaceChildren(...pages);finish()}
 function finish(){fit();label();$('boards').classList.toggle('draw',tool!=='hand');save();prefetch()}
 /* have the neighbouring pages ready before a finger asks for them */
 let preT;function prefetch(){clearTimeout(preT);const s=src;preT=setTimeout(async()=>{if(!book||s!==src)return;for(const i of[cur+2,cur+1,cur-1,cur-2])if(i>=0&&i<s.n&&s.prefetch&&!busy)await s.prefetch(i)},250)}
@@ -895,7 +858,7 @@ function sheetImage(el){
 }
 function makeLeaf(front,back,dbl,grabY){
  const G=leafGL();if(!G)return null;const T=THREE;
-  const box=$('spread').getBoundingClientRect(),s=V.s,pw=PW*s,ph=src.H*s,x0=(-V.W/2+10+(dbl?PW:0))*s,y0=(-V.H/2+10)*s,ids=sides(cur),topR=(stackMax()-stackOf(ids[dbl?1:0],1))*LEVEL,topL=dbl?(stackMax()-stackOf(ids[0],-1))*LEVEL:topR;
+  const box=$('spread').getBoundingClientRect(),s=V.s,pw=PW*s,ph=src.H*s,x0=(-V.W/2+padX()+(dbl?PW:0))*s,y0=(-V.H/2+PADT)*s,ids=sides(cur),topR=(stackMax()-stackOf(ids[dbl?1:0],1))*LEVEL,topL=dbl?(stackMax()-stackOf(ids[0],-1))*LEVEL:topR;
  const W=innerWidth,H=innerHeight,Ox=box.left+V.ox,Oy=box.top+V.oy,D=V.P,near=D/10;
  G.ren.setSize(W,H,false);G.cam.position.set(0,0,D);
  G.cam.projectionMatrix.makePerspective(-Ox*near/D,(W-Ox)*near/D,Oy*near/D,-(H-Oy)*near/D,near,D*4);
@@ -1047,59 +1010,6 @@ let rz;addEventListener('resize',()=>{if(GL&&!GL.cv.hidden){token++;hideLeaf();b
 
 loadPhotos().then(()=>{try{R3=makeRoom();document.body.classList.add('three')}catch(e){console.warn(e);$('gl').remove()}light();chrome();return openDB()}).then(async()=>{const u=await get('marks','__window').catch(()=>null);if(u){await useImage(u);R3?.setProp(S.scene,true)}}).then(()=>Promise.race([document.fonts?.load('700 62px Fraunces'),new Promise(r=>setTimeout(r,1500))])).then(()=>loadShelf()).catch(()=>toast('Could not load your shelf. Reload the page.'));
 if('serviceWorker'in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
-</script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
-<script>
-/* One login for Anatomy Album and this library. Same Supabase project and public key, same site origin, so the session is shared.
-   Only the public (publishable) key is used here. Never put a secret key in this file. */
-(()=>{
-const URL_='https://ekmozifrilosaavckjbs.supabase.co',KEY='sb_publishable_pYClpWYQXtVoLZvqqrBrtQ_JCOEzjUU';
-const AA='https://ahmed-istiaq.github.io/Anatomy-album/';
-const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let sb=null,user=null,wait=null;
-try{if(window.supabase)sb=window.supabase.createClient(URL_,KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}})}catch(e){}
-const btn=document.createElement('button');btn.id='llacct';btn.type='button';btn.setAttribute('aria-label','Account');document.body.append(btn);
-const dlg=document.createElement('dialog');dlg.id='lldlg';document.body.append(dlg);
-const paint=()=>{const m=user&&user.user_metadata||{},av=m.avatar_url||m.picture||'';btn.innerHTML=user?(av?`<img src="${E(av)}" alt="" referrerpolicy="no-referrer">`:E(((m.full_name||user.email||'?')[0]).toUpperCase())):'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'};
-const done=ok=>{if(wait){wait(ok);wait=null}};
-async function profile(){try{const r=await sb.from('profiles').select('full_name,avatar_url,completed').eq('id',user.id).maybeSingle();return r.data}catch(e){return null}}
-async function open(mode){
- if(!sb){dlg.innerHTML='<h2>Sign in</h2><p>Could not load the login service. Check your connection and reload.</p><button class="alt" onclick="this.closest(\'dialog\').close()">Close</button>';dlg.showModal();return}
- if(user){const p=await profile();const name=(p&&p.full_name)||(user.user_metadata&&user.user_metadata.full_name)||user.email,av=(p&&p.avatar_url)||(user.user_metadata&&(user.user_metadata.avatar_url||user.user_metadata.picture))||'';
-  dlg.innerHTML=`<div class="who">${av?`<img src="${E(av)}" alt="" referrerpolicy="no-referrer">`:`<i>${E(name[0].toUpperCase())}</i>`}<div><b>${E(name)}</b><br><small>${E(user.email)}</small></div></div>
-  ${p&&p.completed?'':`<p>Finish your profile in Anatomy Album to unlock everything.</p>`}
-  <a class="lk" href="${AA}#/inbox">Messages and feedback</a><a class="lk" href="${AA}">Open Anatomy Album</a>
-  <button class="alt" id="llout">Sign out</button><button class="alt" style="margin-top:8px" onclick="this.closest('dialog').close()">Close</button>`;
-  dlg.querySelector('#llout').onclick=async()=>{await sb.auth.signOut({scope:'local'});dlg.close()};
- }else{
-  const up=mode==='up';
-  dlg.innerHTML=`<h2>${up?'Create account':'Sign in'}</h2><p>One account for Anatomy Album and this library.</p>
-  <button class="alt" id="llg">Continue with Google</button>
-  <form id="llf">${up?'<input name="n" placeholder="Full name" autocomplete="name" required maxlength="120">':''}<input name="e" type="email" placeholder="Email" autocomplete="email" required><input name="p" type="password" placeholder="Password" autocomplete="${up?'new-password':'current-password'}" required minlength="${up?8:1}">
-  <p class="err" id="llerr"></p><button class="go" type="submit">${up?'Create account':'Sign in'}</button></form>
-  <p class="sm"><a href="#" id="llsw">${up?'I already have an account':'Create a new account'}</a>${up?'':' · <a href="#" id="llfg">Forgot password</a>'}</p><button class="alt" style="margin-top:8px" onclick="this.closest('dialog').close()">Cancel</button>`;
-  const err=t=>dlg.querySelector('#llerr').textContent=t||'';
-  dlg.querySelector('#llg').onclick=async()=>{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(r.error)err(r.error.message)};
-  dlg.querySelector('#llsw').onclick=e=>{e.preventDefault();open(up?'in':'up')};
-  const fg=dlg.querySelector('#llfg');if(fg)fg.onclick=async e=>{e.preventDefault();const em=dlg.querySelector('[name=e]').value;if(!em)return err('Type your email first.');const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:AA});err(r.error?r.error.message:'Check your email for the reset link.')};
-  dlg.querySelector('#llf').onsubmit=async e=>{e.preventDefault();err();const f=e.target,b=f.querySelector('.go');b.disabled=true;
-   try{if(up){const r=await sb.auth.signUp({email:f.e.value.trim(),password:f.p.value,options:{data:{full_name:f.n.value.trim()},emailRedirectTo:AA}});if(r.error)throw r.error;if(!r.data.session){err('Check your email to confirm, then sign in.');b.disabled=false;return}}
-    else{const r=await sb.auth.signInWithPassword({email:f.e.value.trim(),password:f.p.value});if(r.error)throw r.error}
-    dlg.close()}catch(x){err(x.message);b.disabled=false}};
- }
- if(!dlg.open)dlg.showModal();
-}
-dlg.addEventListener('close',()=>done(!!user));
-btn.onclick=()=>open();
-if(sb){sb.auth.onAuthStateChange((_e,s)=>{user=s&&s.user||null;paint();if(user&&dlg.open&&wait){dlg.close()}});sb.auth.getSession().then(({data})=>{user=data.session&&data.session.user||null;paint()})}
-paint();
-window.LLAuth={
- user:()=>user,
- need(){if(user)return Promise.resolve(true);return new Promise(r=>{wait=r;open('in')})},
- /* record who added which book (the admin sees this in Anatomy Album > Admin > Members) */
- async log(b,f,drive){if(!sb||!user)return;try{await sb.from('library_uploads').insert({user_id:user.id,title:String(b.title||f.name).slice(0,300),kind:String(b.type||'').slice(0,20),pages:b.pages|0,size_bytes:f.size|0,drive_url:/^https:\/\//.test(drive||'')?drive.slice(0,500):''})}catch(e){}}
-};
-})();
 </script>
 </body>
 </html>
