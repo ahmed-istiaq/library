@@ -81,13 +81,14 @@ input[type=range]{flex:1;min-width:0;accent-color:var(--accent)}
 .thumb small{position:absolute;bottom:2px;right:4px;background:#fffd;color:#222;padding:0 4px;border-radius:4px}
 .menu button{display:flex;gap:12px;align-items:center;min-height:44px}.menu svg{flex:none}
 .note{margin:8px 4px 0;font-size:12px;line-height:1.4;color:var(--muted)}
-#notice{position:absolute;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom,0px) + 62px);margin:0;text-align:center;font-size:11px;color:var(--muted);text-shadow:0 1px 4px #000,0 0 2px #000;pointer-events:none}
+#notice{position:absolute;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 66px);width:max-content;max-width:calc(100% - 32px);margin:0;text-align:center;font-size:12px;line-height:1.35;color:#fbf1dc;background:#17100be0;padding:5px 12px;border-radius:9px;pointer-events:none}
 .envs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}
 .envs button{padding:0;min-width:0;overflow:hidden;display:flex;flex-direction:column;border:2px solid transparent;background:var(--line)}
 .envs button[aria-pressed="true"]{border-color:var(--accent)}
 .envs img{width:100%;aspect-ratio:8/5;object-fit:cover;display:block}
 .envs span{padding:4px 6px;font-size:12px}
-#toast{position:absolute;z-index:30;left:50%;translate:-50% 0;bottom:80px;background:var(--ink);color:var(--room);padding:8px 14px;border-radius:12px;max-width:calc(100% - 32px)}
+#toast{position:absolute;z-index:30;left:50%;translate:-50% 0;bottom:calc(env(safe-area-inset-bottom,0px) + 104px);width:max-content;max-width:calc(100% - 32px);text-align:center;background:#17100bf2;color:#fbf1dc;font-weight:600;padding:11px 18px;border-radius:12px;box-shadow:inset 0 0 0 1px #c9a25a88,0 8px 24px #0009;overflow-wrap:anywhere}
+@media (max-width:600px){#toast{bottom:calc(env(safe-area-inset-bottom,0px) + 140px)}}
 /* 3D room */
 #gl{position:fixed;inset:0;width:100%;height:100%;display:block}
 body.three::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(120% 100% at 50% 55%,#0000 55%,#000a);z-index:0}
@@ -98,7 +99,10 @@ body.three::after{content:"";position:fixed;inset:0;pointer-events:none;backgrou
 #home,#reader{z-index:1}#reader{z-index:auto}
 body.three{--ink:#f6ecda;--muted:#d8c8a8;--accent:#e8bb62;--panel:#1d1712ee;--line:#ffffff1c;color:var(--ink);color-scheme:dark;background:#120c08}
 body.three #title{text-shadow:0 2px 14px #000,0 0 4px #000}
-body.three #rname{text-shadow:0 1px 8px #000}
+body.three #rname{color:#fbf1dc;background:#17100bcc;padding:3px 12px;border-radius:9px;width:max-content}
+@media (max-width:600px){body.three #reader #rname{left:16px;translate:none;max-width:calc(100% - 180px)}}
+/* the book's name keeps a soft dark plate behind it over bright windows and walls */
+body.three #title{left:50%;right:auto;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);padding:6px 18px;border-radius:14px;background:#17100ba6;color:#fbf1dc}
 body.three #carousel{inset:20% 0 12%;cursor:pointer}
 body.three #boards{box-shadow:0 2px 3px #0009,0 14px 24px #000a,30px 46px 70px #0009}
 
