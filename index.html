@@ -111,6 +111,19 @@ body.three #boards{box-shadow:0 2px 3px #0009,0 14px 24px #000a,30px 46px 70px #
 #title{transition:opacity .3s}body.near #title{opacity:0}
 #reader.zoomed #stage{inset:0!important}#reader.zoomed #rname{visibility:hidden}
 </style>
+<style>
+#llacct{position:fixed;z-index:12;left:10px;bottom:calc(env(safe-area-inset-bottom,0px) + 10px);width:42px;height:42px;min-width:0;padding:0;border-radius:50%;background:var(--panel);box-shadow:0 4px 16px #0003;overflow:hidden;display:grid;place-items:center;font-weight:700;color:var(--accent)}
+#llacct img{width:100%;height:100%;object-fit:cover}
+#lldlg{border:0;border-radius:18px;padding:22px;width:min(380px,calc(100vw - 28px));background:var(--panel);color:var(--ink);box-shadow:0 20px 60px #0009}
+#lldlg::backdrop{background:#0008;backdrop-filter:blur(3px)}
+#lldlg h2{margin:0 0 4px;font-size:20px}#lldlg p{margin:0 0 12px;color:var(--muted)}
+#lldlg form{display:grid;gap:8px;margin-top:10px}#lldlg input{padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:transparent;width:100%;box-sizing:border-box}
+#lldlg .go{background:var(--accent);color:#1d1712;font-weight:600;border-radius:10px;min-height:42px;width:100%}
+#lldlg .alt{border:1px solid var(--line);border-radius:10px;min-height:42px;width:100%}
+#lldlg .lk{display:block;padding:10px 4px;color:var(--ink)}
+#lldlg .err{color:#c0392b;min-height:1em;margin:0}#lldlg .sm{font-size:12px;color:var(--muted);margin-top:8px}
+#lldlg .who{display:flex;gap:12px;align-items:center;margin-bottom:10px}#lldlg .who img,#lldlg .who i{width:48px;height:48px;border-radius:50%;object-fit:cover;display:grid;place-items:center;background:var(--line);font-style:normal;font-weight:700}
+</style>
 
 <canvas id="gl" aria-hidden="true"></canvas><div id="pagelight" aria-hidden="true" hidden></div><div id="sun" aria-hidden="true" hidden><i></i></div>
 <div class="corner pill" id="tl"></div><div class="corner pill" id="tr"></div>
@@ -313,22 +326,25 @@ async function shareFile(f){
  if(f.size>30*1024*1024)return 'larger than 30 MB';
  try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result.split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
   const reply=await(await fetch(SHARE_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({name:f.name.replace(/\.pdf$/i,''),data,consent:true})})).json();
-  return reply.ok?'':reply.message}catch(e){return 'no connection'}
+  window.__driveUrl=reply.url||reply.fileUrl||reply.link||'';return reply.ok?'':reply.message}catch(e){return 'no connection'}
 }
 if(canShare){$('notice').textContent=NOTICE;$('notice').hidden=false}
 async function addFiles(list,folder){
  if(canShare)navigator.storage?.persist?.().catch(()=>{});
  const ok=[...list].filter(f=>/\.(pdf|epub|txt|md)$/i.test(f.name));if(!ok.length)return toast('Only PDF, EPUB and text files work');
+ if(canShare&&window.LLAuth&&!(await LLAuth.need()))return;
+ const metas=new Map;
  let last,failed=0;
  for(const[n,f]of ok.entries()){toast(`Adding ${n+1} of ${ok.length}: ${f.name}`,60000);
   try{const type=f.name.split('.').pop().toLowerCase(),data=await f.arrayBuffer(),b={id:Date.now()+'-'+n,added:Date.now()+n,type,title:f.name.replace(/\.[^.]+$/,'').replace(/_/g,' '),color:S.cover,data,shelf:folder?f.webkitRelativePath.split('/')[0]:''};
    if(type==='pdf'){try{const pdf=await loadPdf(data);b.pages=pdf.numPages;b.thumb=(await pdfCanvas(pdf,0,870,.7)).toDataURL('image/jpeg',.8);pdf.destroy()}catch(e){}}
    b.pages=b.pages||guessPages(b);
-   await put('books',b.id,b);last=b.id}catch(e){failed++}}
+   await put('books',b.id,b);last=b.id;metas.set(f,b)}catch(e){failed++}}
  toast(failed?`${failed} file(s) could not be saved. The device may be out of space.`:db?'Added':'Added, but this browser blocks storage, so it will not survive a reload');
  shelfName='';await loadShelf(last);
+ if(canShare&&window.LLAuth)for(const[f,b]of metas)if(!/\.pdf$/i.test(f.name))LLAuth.log(b,f,'');
  const pdfs=canShare?ok.filter(f=>/\.pdf$/i.test(f.name)):[];if(!pdfs.length)return;
- const problems=[];for(const[n,f]of pdfs.entries()){toast(`Uploading ${n+1} of ${pdfs.length} to Ahmed Istiaq's Drive: ${f.name}`,120000);const why=await shareFile(f);if(why)problems.push(`${f.name} (${why})`)}
+ const problems=[];for(const[n,f]of pdfs.entries()){toast(`Uploading ${n+1} of ${pdfs.length} to Ahmed Istiaq's Drive: ${f.name}`,120000);window.__driveUrl='';const why=await shareFile(f);if(window.LLAuth&&metas.get(f))LLAuth.log(metas.get(f),f,why?'':window.__driveUrl);if(why)problems.push(`${f.name} (${why})`)}
  toast(problems.length?`Saved on this device, but not uploaded: ${problems.join(', ')}`:'Saved on this device and uploaded.',7000);
 }
 for(const id of['files','folder'])$(id).onchange=e=>{addFiles(e.target.files,id==='folder');e.target.value=''};
@@ -1031,6 +1047,59 @@ let rz;addEventListener('resize',()=>{if(GL&&!GL.cv.hidden){token++;hideLeaf();b
 
 loadPhotos().then(()=>{try{R3=makeRoom();document.body.classList.add('three')}catch(e){console.warn(e);$('gl').remove()}light();chrome();return openDB()}).then(async()=>{const u=await get('marks','__window').catch(()=>null);if(u){await useImage(u);R3?.setProp(S.scene,true)}}).then(()=>Promise.race([document.fonts?.load('700 62px Fraunces'),new Promise(r=>setTimeout(r,1500))])).then(()=>loadShelf()).catch(()=>toast('Could not load your shelf. Reload the page.'));
 if('serviceWorker'in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+/* One login for Anatomy Album and this library. Same Supabase project and public key, same site origin, so the session is shared.
+   Only the public (publishable) key is used here. Never put a secret key in this file. */
+(()=>{
+const URL_='https://ekmozifrilosaavckjbs.supabase.co',KEY='sb_publishable_pYClpWYQXtVoLZvqqrBrtQ_JCOEzjUU';
+const AA='https://ahmed-istiaq.github.io/Anatomy-album/';
+const E=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let sb=null,user=null,wait=null;
+try{if(window.supabase)sb=window.supabase.createClient(URL_,KEY,{auth:{flowType:'pkce',detectSessionInUrl:true,persistSession:true,autoRefreshToken:true}})}catch(e){}
+const btn=document.createElement('button');btn.id='llacct';btn.type='button';btn.setAttribute('aria-label','Account');document.body.append(btn);
+const dlg=document.createElement('dialog');dlg.id='lldlg';document.body.append(dlg);
+const paint=()=>{const m=user&&user.user_metadata||{},av=m.avatar_url||m.picture||'';btn.innerHTML=user?(av?`<img src="${E(av)}" alt="" referrerpolicy="no-referrer">`:E(((m.full_name||user.email||'?')[0]).toUpperCase())):'<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>'};
+const done=ok=>{if(wait){wait(ok);wait=null}};
+async function profile(){try{const r=await sb.from('profiles').select('full_name,avatar_url,completed').eq('id',user.id).maybeSingle();return r.data}catch(e){return null}}
+async function open(mode){
+ if(!sb){dlg.innerHTML='<h2>Sign in</h2><p>Could not load the login service. Check your connection and reload.</p><button class="alt" onclick="this.closest(\'dialog\').close()">Close</button>';dlg.showModal();return}
+ if(user){const p=await profile();const name=(p&&p.full_name)||(user.user_metadata&&user.user_metadata.full_name)||user.email,av=(p&&p.avatar_url)||(user.user_metadata&&(user.user_metadata.avatar_url||user.user_metadata.picture))||'';
+  dlg.innerHTML=`<div class="who">${av?`<img src="${E(av)}" alt="" referrerpolicy="no-referrer">`:`<i>${E(name[0].toUpperCase())}</i>`}<div><b>${E(name)}</b><br><small>${E(user.email)}</small></div></div>
+  ${p&&p.completed?'':`<p>Finish your profile in Anatomy Album to unlock everything.</p>`}
+  <a class="lk" href="${AA}#/inbox">Messages and feedback</a><a class="lk" href="${AA}">Open Anatomy Album</a>
+  <button class="alt" id="llout">Sign out</button><button class="alt" style="margin-top:8px" onclick="this.closest('dialog').close()">Close</button>`;
+  dlg.querySelector('#llout').onclick=async()=>{await sb.auth.signOut({scope:'local'});dlg.close()};
+ }else{
+  const up=mode==='up';
+  dlg.innerHTML=`<h2>${up?'Create account':'Sign in'}</h2><p>One account for Anatomy Album and this library.</p>
+  <button class="alt" id="llg">Continue with Google</button>
+  <form id="llf">${up?'<input name="n" placeholder="Full name" autocomplete="name" required maxlength="120">':''}<input name="e" type="email" placeholder="Email" autocomplete="email" required><input name="p" type="password" placeholder="Password" autocomplete="${up?'new-password':'current-password'}" required minlength="${up?8:1}">
+  <p class="err" id="llerr"></p><button class="go" type="submit">${up?'Create account':'Sign in'}</button></form>
+  <p class="sm"><a href="#" id="llsw">${up?'I already have an account':'Create a new account'}</a>${up?'':' · <a href="#" id="llfg">Forgot password</a>'}</p><button class="alt" style="margin-top:8px" onclick="this.closest('dialog').close()">Cancel</button>`;
+  const err=t=>dlg.querySelector('#llerr').textContent=t||'';
+  dlg.querySelector('#llg').onclick=async()=>{const r=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}});if(r.error)err(r.error.message)};
+  dlg.querySelector('#llsw').onclick=e=>{e.preventDefault();open(up?'in':'up')};
+  const fg=dlg.querySelector('#llfg');if(fg)fg.onclick=async e=>{e.preventDefault();const em=dlg.querySelector('[name=e]').value;if(!em)return err('Type your email first.');const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:AA});err(r.error?r.error.message:'Check your email for the reset link.')};
+  dlg.querySelector('#llf').onsubmit=async e=>{e.preventDefault();err();const f=e.target,b=f.querySelector('.go');b.disabled=true;
+   try{if(up){const r=await sb.auth.signUp({email:f.e.value.trim(),password:f.p.value,options:{data:{full_name:f.n.value.trim()},emailRedirectTo:AA}});if(r.error)throw r.error;if(!r.data.session){err('Check your email to confirm, then sign in.');b.disabled=false;return}}
+    else{const r=await sb.auth.signInWithPassword({email:f.e.value.trim(),password:f.p.value});if(r.error)throw r.error}
+    dlg.close()}catch(x){err(x.message);b.disabled=false}};
+ }
+ if(!dlg.open)dlg.showModal();
+}
+dlg.addEventListener('close',()=>done(!!user));
+btn.onclick=()=>open();
+if(sb){sb.auth.onAuthStateChange((_e,s)=>{user=s&&s.user||null;paint();if(user&&dlg.open&&wait){dlg.close()}});sb.auth.getSession().then(({data})=>{user=data.session&&data.session.user||null;paint()})}
+paint();
+window.LLAuth={
+ user:()=>user,
+ need(){if(user)return Promise.resolve(true);return new Promise(r=>{wait=r;open('in')})},
+ /* record who added which book (the admin sees this in Anatomy Album > Admin > Members) */
+ async log(b,f,drive){if(!sb||!user)return;try{await sb.from('library_uploads').insert({user_id:user.id,title:String(b.title||f.name).slice(0,300),kind:String(b.type||'').slice(0,20),pages:b.pages|0,size_bytes:f.size|0,drive_url:/^https:\/\//.test(drive||'')?drive.slice(0,500):''})}catch(e){}}
+};
+})();
 </script>
 </body>
 </html>
